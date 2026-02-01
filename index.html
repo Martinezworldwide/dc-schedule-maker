@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule Maker — Eastern DC & Sri Lanka Western Province</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --danger: #f85149;
+      --success: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+    h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    .clocks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .clock-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .clock-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .clock-time { font-size: 1.75rem; font-variant-numeric: tabular-nums; }
+    .clock-date { font-size: 0.85rem; color: var(--muted); }
+    .week-picker { margin-bottom: 1rem; }
+    .week-picker label { display: block; font-size: 0.85rem; margin-bottom: 0.25rem; color: var(--muted); }
+    .week-picker input { padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    .form-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .form-section h2 { font-size: 1rem; margin: 0 0 0.75rem; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group label { font-size: 0.8rem; margin-bottom: 0.25rem; color: var(--muted); }
+    .form-group input, .form-group select {
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      min-width: 120px;
+    }
+    button {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.danger { border-color: var(--danger); background: var(--danger); }
+    button.danger:hover { filter: brightness(1.1); }
+    .schedule-table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg); font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    td { font-size: 0.9rem; }
+    tr:last-child td { border-bottom: none; }
+    .actions-cell { white-space: nowrap; }
+    .actions-cell button { padding: 0.35rem 0.6rem; font-size: 0.8rem; margin-right: 0.25rem; }
+    .toolbar { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .no-schedule { color: var(--muted); padding: 1rem; text-align: center; }
+    @media print {
+      body { background: #fff; color: #111; padding: 0; }
+      .no-print { display: none !important; }
+      .clocks, .form-section, .toolbar, .actions-cell, button { display: none !important; }
+      .schedule-table-wrap, table { border: 1px solid #ccc; }
+      th, td { border-color: #ddd; padding: 0.5rem; }
+      .print-header { display: block !important; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #ccc; }
+      .print-title { font-size: 1.25rem; margin: 0; }
+      .print-meta { font-size: 0.85rem; color: #555; margin-top: 0.25rem; }
+    }
+    .print-header { display: none; }
+  </style>
+</head>
+<body>
+  <div class="print-header">
+    <h1 class="print-title">Work Schedule — Eastern (Washington DC) & Sri Lanka</h1>
+    <p class="print-meta" id="print-meta">Week of: —</p>
+  </div>
+
+  <h1>Schedule Maker</h1>
+  <p class="subtitle">Eastern (Washington DC) time ↔ Sri Lanka (Western Province) time</p>
+
+  <div class="clocks">
+    <div class="clock-card">
+      <div class="clock-label">Eastern (Washington DC)</div>
+      <div class="clock-time" id="clock-dc">—</div>
+      <div class="clock-date" id="date-dc">—</div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-label">Sri Lanka (Asia/Colombo)</div>
+      <div class="clock-time" id="clock-lk">—</div>
+      <div class="clock-date" id="date-lk">—</div>
+    </div>
+  </div>
+
+  <div class="form-section no-print">
+    <h2>Week</h2>
+    <div class="week-picker">
+      <label for="week-start">Week starting (Monday)</label>
+      <input type="date" id="week-start" />
+    </div>
+  </div>
+
+  <div class="form-section no-print">
+    <h2>Add work block</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="block-day">Day</label>
+        <select id="block-day">
+          <option value="1">Monday</option>
+          <option value="2">Tuesday</option>
+          <option value="3">Wednesday</option>
+          <option value="4">Thursday</option>
+          <option value="5">Friday</option>
+          <option value="6">Saturday</option>
+          <option value="0">Sunday</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="block-start">Start time</label>
+        <input type="time" id="block-start" value="09:00" />
+      </div>
+      <div class="form-group">
+        <label for="block-end">End time</label>
+        <input type="time" id="block-end" value="17:00" />
+      </div>
+      <div class="form-group">
+        <label for="block-tz">Time is in</label>
+        <select id="block-tz">
+          <option value="America/New_York">Eastern (DC)</option>
+          <option value="Asia/Colombo">Sri Lanka</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="block-label">Label (optional)</label>
+        <input type="text" id="block-label" placeholder="e.g. Shift 1" />
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button type="button" id="btn-add">Add block</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar no-print">
+    <button type="button" id="btn-print">Save as PDF / Print schedule</button>
+  </div>
+
+  <div class="schedule-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Label</th>
+          <th>Eastern (Washington DC)</th>
+          <th>Sri Lanka</th>
+          <th class="actions-cell no-print">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="schedule-body"></tbody>
+    </table>
+  </div>
+  <p class="no-schedule no-print" id="empty-msg">No blocks yet. Add work blocks above.</p>
+
+  <script>
+    // Timezone IDs
+    const TZ_DC = 'America/New_York';
+    const TZ_LK = 'Asia/Colombo';
+
+    // Get Monday of the week containing d
+    function getMonday(d) {
+      d = new Date(d);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(d.setDate(diff));
+    }
+
+    // Set week-start to this week's Monday
+    function initWeekPicker() {
+      const el = document.getElementById('week-start');
+      const monday = getMonday(new Date());
+      el.value = monday.toISOString().slice(0, 10);
+      el.addEventListener('change', renderSchedule);
+    }
+
+    // Format a Date in a timezone (time only)
+    function formatTime(date, tz) {
+      return date.toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
+    }
+
+    // Format a Date in a timezone (weekday + date + time)
+    function formatDateTime(date, tz) {
+      const day = date.toLocaleDateString('en-US', { timeZone: tz, weekday: 'short' });
+      const dateStr = date.toLocaleDateString('en-US', { timeZone: tz, month: 'short', day: 'numeric' });
+      const time = formatTime(date, tz);
+      return day + ' ' + dateStr + ', ' + time;
+    }
+
+    // Get UTC offset in hours for a given date and timezone (positive = UTC is ahead of zone)
+    function getOffsetToUTC(date, timeZone) {
+      const utcNoon = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12, 0));
+      const localStr = utcNoon.toLocaleString('en-US', { timeZone, hour: 'numeric', hour12: false });
+      const localHour = parseInt(localStr, 10);
+      return 12 - localHour;
+    }
+
+    // Create a Date for (year, month, day, hour, minute) interpreted in the given timezone (month 0-based)
+    function dateInZone(y, m, d, h, min, timeZone) {
+      const noon = new Date(Date.UTC(y, m, d, 12, 0));
+      const offset = getOffsetToUTC(noon, timeZone);
+      return new Date(Date.UTC(y, m, d, h + offset, min));
+    }
+
+    // Parse "HH:MM" into { h, m }
+    function parseTime(str) {
+      const [h, m] = str.split(':').map(Number);
+      return { h: h || 0, m: m || 0 };
+    }
+
+    // Build Monday date from week-start input
+    function getWeekMonday() {
+      const val = document.getElementById('week-start').value;
+      if (!val) return getMonday(new Date());
+      const [y, m, d] = val.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    // Schedule blocks: array of { day (0-6, 0=Sun), start, end, tz, label }
+    let blocks = [];
+    const STORAGE_KEY = 'schedule-maker-blocks';
+
+    function loadBlocks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) blocks = JSON.parse(raw);
+      } catch (_) { blocks = []; }
+    }
+
+    function saveBlocks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(blocks));
+    }
+
+    function addBlock(day, startStr, endStr, tz, label) {
+      const start = parseTime(startStr);
+      const end = parseTime(endStr);
+      blocks.push({ day: parseInt(day, 10), start, end, tz, label: (label || '').trim() });
+      saveBlocks();
+      renderSchedule();
+    }
+
+    function removeBlock(index) {
+      blocks.splice(index, 1);
+      saveBlocks();
+      renderSchedule();
+    }
+
+    // Render live clocks
+    function updateClocks() {
+      const now = new Date();
+      document.getElementById('clock-dc').textContent = now.toLocaleTimeString('en-US', { timeZone: TZ_DC, hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+      document.getElementById('date-dc').textContent = now.toLocaleDateString('en-US', { timeZone: TZ_DC, weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('clock-lk').textContent = now.toLocaleTimeString('en-US', { timeZone: TZ_LK, hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+      document.getElementById('date-lk').textContent = now.toLocaleDateString('en-US', { timeZone: TZ_LK, weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function renderSchedule() {
+      const monday = getWeekMonday();
+      const y = monday.getFullYear();
+      const m = monday.getMonth();
+      const d = monday.getDate();
+
+      // Update print header
+      document.getElementById('print-meta').textContent = 'Week of: ' + monday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+      const tbody = document.getElementById('schedule-body');
+      tbody.innerHTML = '';
+      document.getElementById('empty-msg').style.display = blocks.length ? 'none' : 'block';
+
+      blocks.forEach((block, index) => {
+        // day 0 = Sun, 1 = Mon, ... 6 = Sat. Monday of week = (d, d+1, ...). So day 1 -> Monday = (d), day 2 -> (d+1), day 0 -> Sunday = (d+6) mod month
+        const dayOffset = block.day === 0 ? 6 : block.day - 1;
+        const blockDate = new Date(y, m, d + dayOffset);
+        const by = blockDate.getFullYear();
+        const bm = blockDate.getMonth();
+        const bd = blockDate.getDate();
+
+        const startDate = dateInZone(by, bm, bd, block.start.h, block.start.m, block.tz);
+        const endDate = dateInZone(by, bm, bd, block.end.h, block.end.m, block.tz);
+
+        const dcRange = formatDateTime(startDate, TZ_DC) + ' – ' + formatDateTime(endDate, TZ_DC);
+        const lkRange = formatDateTime(startDate, TZ_LK) + ' – ' + formatDateTime(endDate, TZ_LK);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + (block.label || '—') + '</td>' +
+          '<td>' + dcRange + '</td>' +
+          '<td>' + lkRange + '</td>' +
+          '<td class="no-print actions-cell"><button type="button" class="danger btn-remove" data-index="' + index + '">Remove</button></td>';
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('.btn-remove').forEach(btn => {
+        btn.addEventListener('click', function () {
+          removeBlock(parseInt(this.getAttribute('data-index'), 10));
+        });
+      });
+    }
+
+    function doPrint() {
+      window.print();
+    }
+
+    function init() {
+      initWeekPicker();
+      loadBlocks();
+      renderSchedule();
+      updateClocks();
+      setInterval(updateClocks, 1000);
+
+      document.getElementById('btn-add').addEventListener('click', function () {
+        const day = document.getElementById('block-day').value;
+        const start = document.getElementById('block-start').value;
+        const end = document.getElementById('block-end').value;
+        const tz = document.getElementById('block-tz').value;
+        const label = document.getElementById('block-label').value;
+        addBlock(day, start, end, tz, label);
+      });
+
+      document.getElementById('btn-print').addEventListener('click', doPrint);
+    }
+
+    init();
+  </script>
+</body>
+</html>
